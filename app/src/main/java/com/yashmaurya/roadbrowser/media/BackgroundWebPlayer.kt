@@ -2,6 +2,7 @@ package com.yashmaurya.roadbrowser.media
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -13,6 +14,7 @@ import androidx.webkit.WebViewFeature
 import com.yashmaurya.roadbrowser.data.BrowserPreferences
 import com.yashmaurya.roadbrowser.web.BackgroundPlaybackWebView
 import com.yashmaurya.roadbrowser.web.BrowserCallbacks
+import com.yashmaurya.roadbrowser.web.YouTubeCompat
 import com.yashmaurya.roadbrowser.web.configureWebView
 import com.yashmaurya.roadbrowser.web.prepareBrowserIdentityFor
 import com.yashmaurya.roadbrowser.web.releaseCompletely
@@ -45,6 +47,7 @@ object BackgroundWebPlayer {
     private val handler = Handler(Looper.getMainLooper())
     private var webView: WebView? = null
     private var isPlaying = false
+    private var pendingFirstResult = false
     private val autoplayNudge = Runnable { if (!isPlaying) dispatch("play") }
 
     var listener: Listener? = null
@@ -56,8 +59,12 @@ object BackgroundWebPlayer {
     internal val loadedWebView: WebView?
         get() = webView
 
-    /** Loads [url]; false when no WebView could be created (Android System WebView missing). */
-    fun play(context: Context, url: String): Boolean {
+    /**
+     * Loads [url]; false when no WebView could be created (Android System WebView missing).
+     * With [openFirstResult], [url] is a YouTube search and its first video is opened once the
+     * results have loaded (a voice request like "play lo-fi beats on RoadBrowser").
+     */
+    fun play(context: Context, url: String, openFirstResult: Boolean = false): Boolean {
         val view = webView
             ?: runCatching { create(context.applicationContext) }
                 .onFailure { Log.w(TAG, "Could not create the background WebView", it) }
@@ -65,6 +72,7 @@ object BackgroundWebPlayer {
                 ?.also { webView = it }
             ?: return false
         isPlaying = false
+        pendingFirstResult = openFirstResult
         handler.removeCallbacks(autoplayNudge)
         view.prepareBrowserIdentityFor(url)
         view.loadUrl(url)
@@ -81,6 +89,7 @@ object BackgroundWebPlayer {
     fun release() {
         handler.removeCallbacks(autoplayNudge)
         isPlaying = false
+        pendingFirstResult = false
         webView?.let {
             it.onPause()
             it.releaseCompletely()
@@ -95,7 +104,7 @@ object BackgroundWebPlayer {
         // on the road should do.
         configureWebView(
             view,
-            BrowserCallbacks(onUrlChange = { scheduleAutoplayNudges() }),
+            BrowserCallbacks(onUrlChange = { pageUrl -> onPageLoaded(view, pageUrl) }),
             useDesktopMode = false,
             userAgentProfile = BrowserPreferences.getUserAgentProfile(appContext),
             allowDarkPages = false
@@ -121,6 +130,52 @@ object BackgroundWebPlayer {
         view.layout(0, 0, VIEWPORT_WIDTH_PX, VIEWPORT_HEIGHT_PX)
         return view
     }
+
+    @VisibleForTesting
+    internal fun onPageLoaded(view: WebView, pageUrl: String) {
+        if (webView !== view) return
+        if (pendingFirstResult) {
+            // YouTube may redirect between m. and www., so accept any YouTube results page.
+            if (YouTubeCompat.isYouTubeUrl(pageUrl) && Uri.parse(pageUrl).path == "/results") {
+                view.evaluateJavascript(OPEN_FIRST_RESULT_JS, null)
+                return
+            }
+            pendingFirstResult = false
+        }
+        scheduleAutoplayNudges()
+    }
+
+    /**
+     * Opens the first real video on a YouTube results page. Ads and Shorts are skipped (ad cards
+     * link elsewhere, Shorts live under /shorts/), and only a youtube.com watch page is followed.
+     */
+    private val OPEN_FIRST_RESULT_JS = """
+        (function(){
+            try {
+                if (window.__rbFirstResult) return;
+                window.__rbFirstResult = true;
+                var tries = 0;
+                var timer = setInterval(function(){
+                    tries++;
+                    try {
+                        var links = document.querySelectorAll('a[href*="/watch?v="]');
+                        for (var i = 0; i < links.length; i++) {
+                            var a = links[i];
+                            if (a.closest && a.closest('ad-slot-renderer, ytm-promoted-video-renderer, ytm-promoted-sparkles-web-renderer')) continue;
+                            var target = new URL(a.href, location.href);
+                            var host = target.hostname.toLowerCase();
+                            if (target.protocol !== 'https:') continue;
+                            if (host !== 'youtube.com' && !/\.youtube\.com${'$'}/.test(host)) continue;
+                            clearInterval(timer);
+                            location.href = target.href;
+                            return;
+                        }
+                    } catch(e) {}
+                    if (tries > 30) clearInterval(timer);
+                }, 500);
+            } catch(e) {}
+        })();
+    """.trimIndent()
 
     private fun scheduleAutoplayNudges() {
         handler.removeCallbacks(autoplayNudge)

@@ -31,9 +31,10 @@ Requires **Android 15 or later** on the phone. No special installer is needed; i
 - **Real tabs.** Up to eight tabs, an in-app tab switcher, pop-ups open as new tabs, and optional session restore on launch.
 - **Bookmarks.** Save the current page, manage bookmarks in-app, or share a link into RoadBrowser from any other app to bookmark it.
 - **Brave Search + Shields.** Brave Search is the default engine (Google and DuckDuckGo are also available). Shields blocks known ad and tracker domains with a bundled blocklist and shows a live blocked count in Settings.
+- **Ad-free YouTube.** With Shields on, YouTube's own video ads are removed from the player data before they load; any ad that still starts is muted and skipped, ad cards are hidden, and "Continue watching?" prompts are answered so music doesn't stop on a long drive. Works in the tabs and in the Android Auto player.
 - **YouTube compatibility mode.** Forces the mobile YouTube interface and keeps playback-critical requests unblocked so videos load reliably.
 - **Background audio playback.** Video and audio keep playing when the browser is not in the foreground, for example while Maps or the launcher is shown. A page shim keeps `document.hidden` reporting "visible" so sites like YouTube don't pause themselves.
-- **Android Auto media screen.** RoadBrowser also shows up in Android Auto's media section, which stays usable while the car moves. It lists the page you last played, your quick links and your bookmarks; picking one plays it in the background with nothing shown on the car screen.
+- **Android Auto media screen.** RoadBrowser also shows up in Android Auto's media section, which stays usable while the car moves. It lists the page you last played, your quick links and your bookmarks; picking one plays it in the background with nothing shown on the car screen. Say "Play *song or artist* on RoadBrowser": a matching quick link or bookmark plays, otherwise the first YouTube result does.
 - **MediaSession foreground service.** While something is playing, RoadBrowser holds a real media session. Steering-wheel next/previous/play/pause buttons and the phone's media notification control the page, and the OS won't freeze the browser once Maps has covered it for a while.
 - **Desktop / mobile user agent.** Toggle desktop mode per session, and pick between an Android Chrome or Safari identity in Settings.
 - **Voice input.** Web pages that use the Web Speech API get the phone's speech recognizer, with per-host microphone permission prompts.
@@ -41,7 +42,7 @@ Requires **Android 15 or later** on the phone. No special installer is needed; i
 - **Light, dark and auto themes.** A cream light theme by default, a warm charcoal dark theme, Overpass typography throughout, plus an optional beta setting that asks WebView to darken web pages algorithmically.
 - **Global display scale** (40 to 200 percent) so the UI and page content fit your screen.
 - **Fullscreen and DRM video.** Fullscreen playback survives brief focus loss, and Widevine L3 protected content works.
-- **No analytics, no telemetry.** Nothing phones home; the only traffic is the pages you open and their icons. See the [Privacy Policy](docs/legal/privacy.md).
+- **No analytics, no telemetry.** Nothing phones home; the only traffic is the pages you open, their icons, and YouTube searches for voice requests that match nothing in your list. See the [Privacy Policy](docs/legal/privacy.md).
 
 ---
 
@@ -65,7 +66,7 @@ A longer walkthrough, including the adb route and OnePlus/ColorOS battery settin
 
 ## Listening while driving
 
-Android Auto covers the browser with a "restricted while driving" screen as soon as the car moves, and RoadBrowser doesn't get around it. Audio keeps going: anything you started while parked carries on, and RoadBrowser's entry in Android Auto's **media** section lets you pick a quick link or bookmark and control playback with Android Auto's player or the steering wheel. See [Driving Safety](docs/legal/driving-safety.md).
+Android Auto covers the browser with a "restricted while driving" screen as soon as the car moves, and RoadBrowser doesn't get around it: video is for parked time on the car screen, or for passengers on the phone. Audio keeps going: anything you started while parked carries on (a YouTube video keeps playing as sound, without ads), and RoadBrowser's entry in Android Auto's **media** section lets you pick a quick link or bookmark, or ask by voice for a song, and control playback with Android Auto's player or the steering wheel. See [Driving Safety](docs/legal/driving-safety.md).
 
 Both of these settings are **on by default**; you only need to check them if you've changed something.
 
@@ -121,16 +122,29 @@ app/build/renamedApks/release/RoadBrowser-<version>.apk
 
 ### Cutting a release
 
+Pushing a tag does **not** publish anything by itself: the `release.yml` workflow only runs when started by hand (see option B).
+
 1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
-2. Update `CHANGELOG.md`.
-3. Tag and push:
+2. Update `CHANGELOG.md`, commit, then tag that commit and push the tag. The tag must be `v` + `versionName` exactly (for example `v2.4.0`), because the in-app updater reads the version from the latest release's tag:
 
    ```bash
-   git tag v2.2
-   git push --tags
+   git tag v2.4.0
+   git push origin v2.4.0
    ```
 
-4. The `release.yml` workflow builds, signs and publishes a GitHub Release with the APK attached. It needs four repository secrets (Settings > Secrets and variables > Actions):
+3. Publish the release in one of two ways. Either way, attach **both** `RoadBrowser-<version>.apk` and a copy named `RoadBrowser.apk` (the fixed name keeps the `releases/latest/download/RoadBrowser.apk` link working), sign them with the RoadBrowser key (the in-app updater rejects any other signature), and don't mark the release as a pre-release.
+
+   **A. From your own machine.** Build the signed APK locally (see [Signing a release build](#signing-a-release-build)), then:
+
+   ```powershell
+   $v = "2.4.0"
+   Copy-Item "app\build\renamedApks\release\RoadBrowser-$v.apk" "app\build\renamedApks\release\RoadBrowser.apk"
+   gh release create "v$v" "app\build\renamedApks\release\RoadBrowser-$v.apk" "app\build\renamedApks\release\RoadBrowser.apk" --title "RoadBrowser $v" --notes-file notes.md
+   ```
+
+   **B. With GitHub Actions.** Once the four repository secrets below are set, open **Actions > Release > Run workflow** and enter the tag (for example `v2.4.0`), or run `gh workflow run release.yml -f tag=v2.4.0`. The workflow checks out that tag, builds and signs the APK, adds the fixed-name copy and publishes the release with generated notes. To have pushed tags publish automatically, uncomment the `push:` block at the top of `release.yml`.
+
+   Secrets (Settings > Secrets and variables > Actions):
 
    | Secret | Value |
    | --- | --- |

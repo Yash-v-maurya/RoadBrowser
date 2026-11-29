@@ -57,7 +57,7 @@ On ColorOS a plain background app is frozen after a few minutes covered. A `medi
 
 - Runs on an Android 16 OnePlus 12R and projects to Android Auto; YouTube keeps playing under Maps and responds to media-button presses.
 - Zero third-party trackers; ~6.7 MB signed APK.
-- Reproducible icon pipeline (`scripts/render_icon.py` → vector drawables + all mipmaps) and one-command release via git tag.
+- Reproducible icon pipeline (`scripts/render_icon.py` → vector drawables + all mipmaps) and a one-step GitHub Actions release workflow that builds, signs and publishes the APK.
 
 ## Links
 

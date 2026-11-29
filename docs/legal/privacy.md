@@ -31,6 +31,7 @@ RoadBrowser only goes online in these cases:
 
 - **Websites you open.** Your phone connects directly to each site and to anything that page loads (images, scripts, video). Those sites receive your IP address, your browser details (the user agent), cookies they set and anything you type into them. Their own privacy policies apply. Shields blocks known ad and tracker domains, but no blocker catches everything.
 - **Search.** Text you type in the address bar that isn't a web address goes to the search engine you picked: Brave Search by default, or Google or DuckDuckGo.
+- **Voice requests in the car.** When you ask Android Auto or your phone's assistant to play something on RoadBrowser and it matches none of your quick links or bookmarks, the words of your request are sent to YouTube as a search, and the first video found plays.
 - **Site icons.** To show icons on quick links, bookmarks and the Android Auto list, the app downloads each icon directly from that site.
 - **Updates.** Only when you open "Check for updates" in the menu, the app asks GitHub's public API for the latest release. If you then tap "Download and install", the APK is downloaded from GitHub's release servers. GitHub receives your IP address, and GitHub's privacy statement applies.
 

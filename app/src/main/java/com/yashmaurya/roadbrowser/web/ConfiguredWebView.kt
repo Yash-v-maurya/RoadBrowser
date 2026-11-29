@@ -107,6 +107,9 @@ fun configureWebView(
 
         //setLayerType(View.LAYER_TYPE_HARDWARE, null)
 
+        // YouTube's ads come from youtube.com itself, out of reach of the domain list.
+        YouTubeAdShield.install(this)
+
         webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(
                 view: WebView,

@@ -43,6 +43,31 @@ class AdBlockerTest {
     }
 
     @Test
+    fun adPath_blocksYouTubeAdEndpointsOnOtherwiseAllowedHosts() {
+        assertTrue(AdBlocker.isAdPath("www.youtube.com", "/api/stats/ads"))
+        assertTrue(AdBlocker.isAdPath("m.youtube.com", "/pagead/adview"))
+        assertTrue(AdBlocker.isAdPath("www.youtube.com", "/ptracking"))
+        assertTrue(AdBlocker.isAdPath("www.youtube.com", "/get_midroll_info"))
+        assertTrue(AdBlocker.isAdPath("music.youtube.com", "/youtubei/v1/player/ad_break"))
+        assertTrue(AdBlocker.isAdPath("www.google.com", "/pagead/1p-user-list/123"))
+        assertTrue(AdBlocker.isAdPath("WWW.YouTube.com.", "/PageAd/x"))
+    }
+
+    @Test
+    fun adPath_leavesPlaybackAndPagesAlone() {
+        // The player API, playback stats and video segments must keep working.
+        assertFalse(AdBlocker.isAdPath("www.youtube.com", "/youtubei/v1/player"))
+        assertFalse(AdBlocker.isAdPath("www.youtube.com", "/api/stats/playback"))
+        assertFalse(AdBlocker.isAdPath("www.youtube.com", "/watch"))
+        assertFalse(AdBlocker.isAdPath("rr1---sn-abc.googlevideo.com", "/videoplayback"))
+        // Prefixes only count on their own domain.
+        assertFalse(AdBlocker.isAdPath("example.com", "/pagead/x"))
+        assertFalse(AdBlocker.isAdPath("notyoutube.com", "/api/stats/ads"))
+        assertFalse(AdBlocker.isAdPath(null, "/pagead/"))
+        assertFalse(AdBlocker.isAdPath("www.youtube.com", null))
+    }
+
+    @Test
     fun blockedHost_isFalseWhenBlocklistNeverLoaded() {
         // No Context here, so the list is empty; matching must degrade to "allow", never crash.
         assertFalse(AdBlocker.isBlockedHost("doubleclick.net"))

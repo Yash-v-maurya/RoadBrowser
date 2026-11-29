@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Ad-free YouTube.** With Shields on, YouTube's pre-roll and mid-roll ads are removed from the player data before the player asks for them. An ad that still starts is muted, skipped and fast-forwarded, then the volume and speed come back. Ad cards and banners in the feed and on the watch page are hidden. This also runs in the hidden Android Auto player, so songs play through without ads while you drive.
+- **No more "Continue watching?" stops.** YouTube's "Video paused. Continue watching?" and "Are you still there?" prompts are answered automatically, so long playlists keep going.
+- **Voice requests play from YouTube.** "Play *song or artist* on RoadBrowser" still prefers a matching quick link or bookmark; when nothing matches, the first YouTube result for the request plays in the background instead of showing an error.
+
+### Changed
+
+- Shields now also blocks YouTube's and Google's ad endpoints (ad schedule, ad pings and conversion trackers) by path, on hosts that can't be blocked as a whole.
+- Release docs: the release workflow is started by hand, and it now publishes under the tag you enter, titled like earlier releases.
+
 ## 2.4.0 - 2026-09-30
 
 Version code 13.

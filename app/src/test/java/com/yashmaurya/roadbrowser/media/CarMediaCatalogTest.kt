@@ -84,6 +84,19 @@ class CarMediaCatalogTest {
         assertNull(CarMediaCatalog.search(context, "  "))
     }
 
+    @Test
+    fun youTubeSearch_alwaysStaysOnYouTubeWhateverTheRequestSays() {
+        val page = CarMediaCatalog.youTubeSearch("  arijit singh & friends/../evil.example#x ")
+        val uri = android.net.Uri.parse(page.url)
+
+        assertEquals("https", uri.scheme)
+        assertEquals("m.youtube.com", uri.host)
+        assertEquals("/results", uri.path)
+        assertEquals("arijit singh & friends/../evil.example#x", uri.getQueryParameter("search_query"))
+        assertEquals("arijit singh & friends/../evil.example#x", page.title)
+        assertNull(uri.fragment)
+    }
+
     private fun quickLinksId() = CarMediaCatalog.children(context, CarMediaCatalog.ROOT_ID)[0].mediaId!!
 
     private fun bookmarksId() = CarMediaCatalog.children(context, CarMediaCatalog.ROOT_ID)[1].mediaId!!
