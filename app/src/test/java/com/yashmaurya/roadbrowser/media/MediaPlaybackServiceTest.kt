@@ -128,10 +128,32 @@ class MediaPlaybackServiceTest {
     }
 
     @Test
-    fun voiceSearchWithoutAMatch_loadsNothing() {
-        service.playFromSearch("jazz")
+    fun voiceSearchWithoutAMatch_playsTheFirstYouTubeResult() {
+        service.playFromSearch("jazz piano")
 
-        assertFalse(BackgroundWebPlayer.isLoaded)
+        val view = BackgroundWebPlayer.loadedWebView!!
+        val searchUrl = "https://m.youtube.com/results?search_query=jazz%20piano"
+        assertEquals(searchUrl, shadowOf(view).lastLoadedUrl)
+
+        // Once the results load (even after a redirect to www.), the player opens the first video...
+        BackgroundWebPlayer.onPageLoaded(view, "https://www.youtube.com/results?search_query=jazz+piano")
+        assertTrue(shadowOf(view).lastEvaluatedJavascript.contains("__rbFirstResult"))
+
+        // ...and leaves the watch page alone after that.
+        BackgroundWebPlayer.onPageLoaded(view, "https://m.youtube.com/watch?v=abc")
+        service.forward("pause")
+        BackgroundWebPlayer.onPageLoaded(view, searchUrl)
+        assertTrue(shadowOf(view).lastEvaluatedJavascript.contains("pause"))
+    }
+
+    @Test
+    fun listedPages_neverJumpToAFirstResult() {
+        service.playFromMediaId("page:https://radio.example/live")
+        val view = BackgroundWebPlayer.loadedWebView!!
+
+        BackgroundWebPlayer.onPageLoaded(view, "https://m.youtube.com/results?search_query=x")
+
+        assertFalse(shadowOf(view).lastEvaluatedJavascript.orEmpty().contains("__rbFirstResult"))
     }
 
     @Test

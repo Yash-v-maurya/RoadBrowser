@@ -179,7 +179,8 @@ class MediaPlaybackService : MediaBrowserService() {
 
     /**
      * Voice request ("Hey Google, play jazz radio on RoadBrowser"). An empty query means "play
-     * RoadBrowser" and resumes; otherwise the best-matching listed page plays.
+     * RoadBrowser" and resumes; otherwise the best-matching listed page plays, and when nothing
+     * in the list matches, the first YouTube result for the request plays instead.
      */
     @VisibleForTesting
     internal fun playFromSearch(query: String?) {
@@ -194,9 +195,7 @@ class MediaPlaybackService : MediaBrowserService() {
             playInCar(page)
             return
         }
-        // Keep whatever is already playing; only an idle session reports the miss.
-        if (state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_BUFFERING) return
-        showError(getString(R.string.car_media_no_match, wanted))
+        playInCar(CarMediaCatalog.youTubeSearch(wanted), openFirstResult = true)
     }
 
     /** Shows [message] on Android Auto's player without touching what the session describes. */
@@ -213,8 +212,8 @@ class MediaPlaybackService : MediaBrowserService() {
         handler.postDelayed(stopWhenIdle, PAUSED_TIMEOUT_MS)
     }
 
-    private fun playInCar(page: CarMediaCatalog.Page) {
-        if (!BackgroundWebPlayer.play(this, page.url)) {
+    private fun playInCar(page: CarMediaCatalog.Page, openFirstResult: Boolean = false) {
+        if (!BackgroundWebPlayer.play(this, page.url, openFirstResult)) {
             showError(getString(R.string.webview_unavailable_title))
             return
         }

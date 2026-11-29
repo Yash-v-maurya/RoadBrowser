@@ -70,10 +70,19 @@ jobs:
       - name: List built APKs
         run: ls -l app/build/renamedApks/release/
 
+      # Without tag_name the action falls back to the ref the workflow ran on (the branch for a
+      # manual run), which would publish under a "main" tag the in-app updater can't parse.
+      - name: Release title from tag
+        id: version
+        env:
+          TAG: ${{ inputs.tag }}
+        run: echo "name=${TAG#v}" >> "$GITHUB_OUTPUT"
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: RoadBrowser ${{ inputs.tag }}
+          tag_name: ${{ inputs.tag }}
+          name: RoadBrowser ${{ steps.version.outputs.name }}
           generate_release_notes: true
           files: app/build/renamedApks/release/*.apk
           fail_on_unmatched_files: true

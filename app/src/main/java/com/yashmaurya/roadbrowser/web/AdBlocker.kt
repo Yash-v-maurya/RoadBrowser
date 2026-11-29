@@ -39,6 +39,21 @@ object AdBlocker {
         "license.widevine.com"
     )
 
+    /**
+     * Ad endpoints on hosts that can't be blocked as a whole (YouTube serves its own ad schedule,
+     * ad pings and conversion trackers). Checked before the media allowlist and the first-party
+     * exemption; each entry is a domain (subdomains included) and a path prefix.
+     */
+    private val AD_PATHS = listOf(
+        "youtube.com" to "/api/stats/ads",
+        "youtube.com" to "/pagead/",
+        "youtube.com" to "/ptracking",
+        "youtube.com" to "/get_midroll_info",
+        "youtube.com" to "/youtubei/v1/player/ad_break",
+        "google.com" to "/pagead/",
+        "google.com" to "/ads/"
+    )
+
     @Volatile
     private var blockedDomains: Set<String> = emptySet()
 
@@ -77,6 +92,13 @@ object AdBlocker {
         return matchesDomain(host, blockedDomains)
     }
 
+    /** True for a known ad endpoint on a host that is otherwise allowed (see [AD_PATHS]). */
+    fun isAdPath(host: String?, path: String?): Boolean {
+        if (host.isNullOrBlank() || path.isNullOrEmpty()) return false
+        val lowerPath = path.lowercase()
+        return AD_PATHS.any { (domain, prefix) -> matchesDomain(host, setOf(domain)) && lowerPath.startsWith(prefix) }
+    }
+
     /** Hosts that must always load: media segments, thumbnails, player APIs and DRM licences. */
     fun isMediaCriticalHost(host: String?): Boolean = matchesDomain(host, MEDIA_CRITICAL_DOMAINS)
 
@@ -106,6 +128,10 @@ object AdBlocker {
         if (scheme != "http" && scheme != "https") return null
 
         val requestHost = requestUrl.host ?: return null
+        if (isAdPath(requestHost, requestUrl.path)) {
+            sessionBlockCount.incrementAndGet()
+            return emptyResponse()
+        }
         if (isMediaCriticalHost(requestHost)) return null
         if (isFirstParty(requestHost, pageUrl)) return null
         if (!isBlockedHost(requestHost)) return null

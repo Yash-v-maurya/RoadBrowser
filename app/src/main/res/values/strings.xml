@@ -185,7 +185,6 @@
     <string name="car_media_accept_terms_first">Open RoadBrowser on your phone and accept the terms first</string>
     <string name="car_media_quick_links">Quick links</string>
     <string name="car_media_bookmarks">Bookmarks</string>
-    <string name="car_media_no_match">No quick link or bookmark matches “%1$s”</string>
     <string name="settings_background_audio_title">Keep audio playing in background</string>
     <string name="settings_background_audio_subtitle">Video and audio keep playing when the browser isn\'t in the foreground (e.g. while Maps or the launcher is shown), like a music or podcast app.</string>
     <string name="settings_open_popups_in_new_tab_title">Open pop-ups in a new tab</string>

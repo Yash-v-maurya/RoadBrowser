@@ -24,6 +24,8 @@ internal object CarMediaCatalog {
     private const val BOOKMARKS_ID = "bookmarks"
     private const val PAGE_PREFIX = "page:"
     private const val ICON_SIZE_PX = 128
+    private const val MAX_QUERY_LENGTH = 200
+    const val YOUTUBE_SEARCH_URL = "https://m.youtube.com/results?search_query="
 
     data class Page(val url: String, val title: String)
 
@@ -58,6 +60,15 @@ internal object CarMediaCatalog {
             .filter { it.second > 0 }
             .maxByOrNull { it.second }
             ?.first
+    }
+
+    /**
+     * Fallback for a voice request that matches no listed page: a YouTube search for [query].
+     * The URL is always built here from the query, so a voice request can only reach YouTube.
+     */
+    fun youTubeSearch(query: String): Page {
+        val cleaned = query.trim().take(MAX_QUERY_LENGTH)
+        return Page(YOUTUBE_SEARCH_URL + Uri.encode(cleaned), cleaned)
     }
 
     fun lastPlayed(context: Context): Page? {
